@@ -1,16 +1,11 @@
-name: Actualizar licitaciones y publicar
+name: Publicar web
 
+# Los datos los descarga el Mac (scripts/actualizar_mac.sh) y los sube a la rama "datos".
+# Cada vez que llegan datos nuevos o cambia la web, se publica en GitHub Pages.
 on:
-  schedule:
-    - cron: "17 */3 * * *"   # cada 3 horas
+  push:
+    branches: [main, datos]
   workflow_dispatch:
-    inputs:
-      dias:
-        description: "Días hacia atrás en una carga completa"
-        default: "21"
-      completa:
-        description: "Ignorar datos previos y recargar todo (true/false)"
-        default: "false"
 
 permissions:
   contents: read
@@ -19,24 +14,24 @@ permissions:
 
 concurrency:
   group: pages
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   construir:
     runs-on: ubuntu-latest
-    timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
         with:
-          python-version: "3.12"
-      - id: pages
-        uses: actions/configure-pages@v5
-      - name: Descargar licitaciones
+          ref: main
+      - name: Añadir los últimos datos
         run: |
-          PREVIO="${{ steps.pages.outputs.base_url }}/data/licitaciones.json"
-          if [ "${{ github.event.inputs.completa }}" = "true" ]; then PREVIO=""; fi
-          python3 scripts/actualizar.py --salida site/data --previo "$PREVIO" --dias "${{ github.event.inputs.dias || '21' }}"
+          if git fetch --depth 1 origin datos; then
+            git show origin/datos:licitaciones.json > site/data/licitaciones.json
+            ls -la site/data
+          else
+            echo "Aún no hay datos en la rama 'datos'"
+          fi
+      - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site
