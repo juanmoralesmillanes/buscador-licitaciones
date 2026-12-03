@@ -5,8 +5,12 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - run: |
-          curl -s https://ipinfo.io/json || true
-          for u in https://contrataciondelsectorpublico.gob.es/sindicacion/sindicacion_643/licitacionesPerfilesContratanteCompleto3.atom https://contrataciondelestado.es/sindicacion/sindicacion_643/licitacionesPerfilesContratanteCompleto3.atom http://contrataciondelestado.es/sindicacion/sindicacion_643/licitacionesPerfilesContratanteCompleto3.atom https://www.hacienda.gob.es/ https://www.boe.es/ https://datos.gob.es/ ; do
-            echo "== $u"; curl -s -m 40 -o /dev/null -w "%{http_code} %{size_download} %{time_total}\n" -A "Mozilla/5.0" "$u" || echo fallo; done
-          echo "== ipv4"; curl -4 -s -m 40 -o /dev/null -w "%{http_code} %{size_download}\n" https://contrataciondelsectorpublico.gob.es/ || echo fallo
-          getent hosts contrataciondelsectorpublico.gob.es contrataciondelestado.es
+          U=https://contrataciondelsectorpublico.gob.es/sindicacion/sindicacion_643/licitacionesPerfilesContratanteCompleto3.atom
+          echo "== cuerpo"; curl -s -m 40 -i -A "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36" "$U" | head -c 1500; echo
+          echo "== con cookies"; curl -s -m 60 -L -c /tmp/c -b /tmp/c -A "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36" -H "Accept: application/atom+xml,text/xml,*/*" "$U" -o /tmp/a; wc -c /tmp/a; head -c 600 /tmp/a; echo
+          echo "== python"; python3 -c "
+          import urllib.request,time;t=time.time()
+          try:
+            r=urllib.request.urlopen(urllib.request.Request('$U',headers={'User-Agent':'Mozilla/5.0'}),timeout=60);d=r.read();print(len(d),d[:300])
+          except Exception as e: print('err',e)
+          print(time.time()-t)"
