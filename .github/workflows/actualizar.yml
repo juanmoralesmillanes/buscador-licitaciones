@@ -11,8 +11,6 @@ on:
       completa:
         description: "Ignorar datos previos y recargar todo (true/false)"
         default: "false"
-  push:
-    branches: [main]
 
 permissions:
   contents: read
