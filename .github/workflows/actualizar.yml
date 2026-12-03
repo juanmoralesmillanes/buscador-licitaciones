@@ -1,0 +1,55 @@
+name: Actualizar licitaciones y publicar
+
+on:
+  schedule:
+    - cron: "17 */3 * * *"   # cada 3 horas
+  workflow_dispatch:
+    inputs:
+      dias:
+        description: "Días hacia atrás en una carga completa"
+        default: "21"
+      completa:
+        description: "Ignorar datos previos y recargar todo (true/false)"
+        default: "false"
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  construir:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - id: pages
+        uses: actions/configure-pages@v5
+        with:
+          enablement: true
+      - name: Descargar licitaciones
+        run: |
+          PREVIO="${{ steps.pages.outputs.base_url }}/data/licitaciones.json"
+          if [ "${{ github.event.inputs.completa }}" = "true" ]; then PREVIO=""; fi
+          python3 scripts/actualizar.py --salida site/data --previo "$PREVIO" --dias "${{ github.event.inputs.dias || '21' }}"
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+  publicar:
+    needs: construir
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

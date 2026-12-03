@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Licitaciones España</title>
+  <meta name="description" content="Buscador de licitaciones públicas de toda España con datos abiertos de la Plataforma de Contratación del Sector Público.">
+  <meta name="theme-color" content="#0f4c81">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icono.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icono-180.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Licitaciones">
+  <link rel="stylesheet" href="estilos.css">
+</head>
+<body>
+  <header class="barra">
+    <div class="marca">
+      <img src="icono.svg" alt="" width="28" height="28">
+      <h1>Licitaciones España</h1>
+    </div>
+    <nav class="pestanas" role="tablist">
+      <button class="pestana activa" data-vista="buscar" role="tab">Buscar</button>
+      <button class="pestana" data-vista="favoritas" role="tab">Favoritas <span id="nFav" class="chip"></span></button>
+      <button class="pestana" data-vista="alertas" role="tab">Alertas <span id="nNuevas" class="chip aviso"></span></button>
+    </nav>
+  </header>
+
+  <main>
+    <section id="buscar" class="vista">
+      <form id="filtros" class="filtros" autocomplete="off">
+        <div class="fila-busqueda">
+          <input id="q" type="search" placeholder="Buscar por palabras: limpieza, asfaltado, software…" aria-label="Texto a buscar">
+          <button type="button" id="btnMas" class="boton secundario" aria-expanded="false">Filtros <span id="nFiltros" class="chip"></span></button>
+        </div>
+
+        <div id="panel" class="panel" hidden>
+          <label>Estado
+            <select id="estado">
+              <option value="plazo">Abiertas (en plazo)</option>
+              <option value="activas">En curso (incluye pendientes de adjudicar)</option>
+              <option value="adjudicadas">Adjudicadas / resueltas</option>
+              <option value="todas">Todas</option>
+            </select>
+          </label>
+          <label>Comunidad autónoma
+            <select id="ccaa"><option value="">Todas</option></select>
+          </label>
+          <label>Provincia
+            <select id="provincia"><option value="">Todas</option></select>
+          </label>
+          <label>Tipo de contrato
+            <select id="tipo"><option value="">Todos</option></select>
+          </label>
+          <label>Sector (CPV)
+            <select id="cpvDiv"><option value="">Todos</option></select>
+          </label>
+          <label>Códigos CPV <small>(separados por comas, p. ej. 4523, 90911)</small>
+            <input id="cpv" type="text" inputmode="numeric" placeholder="Empieza por…">
+          </label>
+          <label>Procedimiento
+            <select id="proc"><option value="">Todos</option></select>
+          </label>
+          <label>Órgano de contratación
+            <input id="org" type="text" placeholder="Ayuntamiento de…, Ministerio…">
+          </label>
+          <div class="doble">
+            <label>Importe mínimo (€)
+              <input id="impMin" type="number" min="0" step="1000" inputmode="numeric">
+            </label>
+            <label>Importe máximo (€)
+              <input id="impMax" type="number" min="0" step="1000" inputmode="numeric">
+            </label>
+          </div>
+          <div class="doble">
+            <label>Fin de plazo desde
+              <input id="finDesde" type="date">
+            </label>
+            <label>Fin de plazo hasta
+              <input id="finHasta" type="date">
+            </label>
+          </div>
+          <label>Publicadas en
+            <select id="pubDias">
+              <option value="">Cualquier fecha</option>
+              <option value="1">Últimas 24 horas</option>
+              <option value="3">Últimos 3 días</option>
+              <option value="7">Última semana</option>
+              <option value="30">Último mes</option>
+            </select>
+          </label>
+          <div class="acciones-panel">
+            <button type="button" id="btnLimpiar" class="boton secundario">Limpiar filtros</button>
+            <button type="button" id="btnGuardar" class="boton">Guardar esta búsqueda</button>
+          </div>
+        </div>
+      </form>
+
+      <div class="resumen">
+        <span id="contador">Cargando licitaciones…</span>
+        <span class="derecha">
+          <label class="orden">Ordenar
+            <select id="orden">
+              <option value="reciente">Más recientes</option>
+              <option value="plazo">Plazo más cercano</option>
+              <option value="importeDesc">Mayor importe</option>
+              <option value="importeAsc">Menor importe</option>
+            </select>
+          </label>
+          <button type="button" id="btnCsv" class="boton enlace">Descargar CSV</button>
+        </span>
+      </div>
+      <ol id="resultados" class="resultados"></ol>
+      <button type="button" id="btnVerMas" class="boton secundario ancho" hidden>Ver más</button>
+    </section>
+
+    <section id="favoritas" class="vista" hidden>
+      <p class="ayuda">Las licitaciones que marques con ☆ se guardan en este dispositivo.</p>
+      <ol id="listaFav" class="resultados"></ol>
+    </section>
+
+    <section id="alertas" class="vista" hidden>
+      <p class="ayuda">Guarda una búsqueda desde «Filtros» y aquí verás cuántas licitaciones nuevas hay desde la última vez que la abriste.</p>
+      <ul id="listaAlertas" class="alertas"></ul>
+    </section>
+  </main>
+
+  <footer class="pie">
+    <p>Datos abiertos de la <a href="https://contrataciondelsectorpublico.gob.es" target="_blank" rel="noopener">Plataforma de Contratación del Sector Público</a> (incluye plataformas autonómicas agregadas). Actualizado: <span id="generado">—</span>.</p>
+    <p>Comprueba siempre los pliegos y plazos oficiales antes de presentar una oferta.</p>
+  </footer>
+
+  <template id="tplItem">
+    <li class="item">
+      <div class="cabecera">
+        <span class="estado"></span>
+        <span class="tipo"></span>
+        <button class="fav" type="button" aria-label="Marcar como favorita">☆</button>
+      </div>
+      <a class="titulo" target="_blank" rel="noopener"></a>
+      <div class="organo"></div>
+      <dl class="datos">
+        <div><dt>Importe (sin IVA)</dt><dd class="importe"></dd></div>
+        <div><dt>Plazo</dt><dd class="plazo"></dd></div>
+        <div><dt>Lugar</dt><dd class="lugar"></dd></div>
+        <div><dt>CPV</dt><dd class="cpv"></dd></div>
+      </dl>
+      <div class="extra"></div>
+    </li>
+  </template>
+
+  <script src="catalogos.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
