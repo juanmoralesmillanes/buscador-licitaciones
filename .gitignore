@@ -1,2 +1,3 @@
-site/data/licitaciones.json
+site/data/*
+!site/data/.gitkeep
 __pycache__/

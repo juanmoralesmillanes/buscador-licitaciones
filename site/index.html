@@ -4,8 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Licitaciones España</title>
-  <meta name="description" content="Buscador de licitaciones públicas de toda España con datos abiertos de la Plataforma de Contratación del Sector Público.">
-  <meta name="theme-color" content="#0f4c81">
+  <meta name="description" content="Buscador y análisis de licitaciones públicas de toda España: sectores, comunidades, organismos y empresas adjudicatarias, con datos abiertos de la Plataforma de Contratación del Sector Público.">
+  <meta name="theme-color" content="#14365c">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icono.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="icono-180.png">
@@ -15,19 +15,31 @@
 </head>
 <body>
   <header class="barra">
-    <div class="marca">
-      <img src="icono.svg" alt="" width="28" height="28">
-      <h1>Licitaciones España</h1>
+    <div class="barra-dentro">
+      <a class="marca" href="#/">
+        <img src="icono.svg" alt="" width="30" height="30">
+        <span>Licitaciones <b>España</b></span>
+      </a>
+      <button type="button" id="btnMenu" class="menu-movil" aria-expanded="false" aria-controls="nav">Menú</button>
+      <nav id="nav" class="nav">
+        <a href="#/buscar" data-ruta="buscar">Buscar</a>
+        <a href="#/sectores" data-ruta="sectores sector">Sectores</a>
+        <a href="#/comunidades" data-ruta="comunidades comunidad">Comunidades</a>
+        <a href="#/organismos" data-ruta="organismos organismo">Organismos</a>
+        <a href="#/empresas" data-ruta="empresas empresa">Empresas</a>
+        <a href="#/favoritas" data-ruta="favoritas">Favoritas <span id="nFav" class="chip"></span></a>
+        <a href="#/alertas" data-ruta="alertas">Alertas <span id="nNuevas" class="chip aviso"></span></a>
+      </nav>
     </div>
-    <nav class="pestanas" role="tablist">
-      <button class="pestana activa" data-vista="buscar" role="tab">Buscar</button>
-      <button class="pestana" data-vista="favoritas" role="tab">Favoritas <span id="nFav" class="chip"></span></button>
-      <button class="pestana" data-vista="alertas" role="tab">Alertas <span id="nNuevas" class="chip aviso"></span></button>
-    </nav>
   </header>
 
   <main>
-    <section id="buscar" class="vista">
+    <!-- Vistas generadas (inicio, sectores, fichas…) -->
+    <section id="vista" class="vista" aria-live="polite"></section>
+
+    <!-- Buscador (se conserva entre visitas para no perder los filtros) -->
+    <section id="buscar" class="vista" hidden>
+      <h1 class="titular">Buscador de licitaciones</h1>
       <form id="filtros" class="filtros" autocomplete="off">
         <div class="fila-busqueda">
           <input id="q" type="search" placeholder="Buscar por palabras: limpieza, asfaltado, software…" aria-label="Texto a buscar">
@@ -43,6 +55,9 @@
               <option value="todas">Todas</option>
             </select>
           </label>
+          <label>Sector
+            <select id="sector"><option value="">Todos</option></select>
+          </label>
           <label>Comunidad autónoma
             <select id="ccaa"><option value="">Todas</option></select>
           </label>
@@ -52,8 +67,8 @@
           <label>Tipo de contrato
             <select id="tipo"><option value="">Todos</option></select>
           </label>
-          <label>Sector (CPV)
-            <select id="cpvDiv"><option value="">Todos</option></select>
+          <label>División CPV
+            <select id="cpvDiv"><option value="">Todas</option></select>
           </label>
           <label>Códigos CPV <small>(separados por comas, p. ej. 4523, 90911)</small>
             <input id="cpv" type="text" inputmode="numeric" placeholder="Empieza por…">
@@ -96,6 +111,8 @@
         </div>
       </form>
 
+      <div id="kpisBusqueda" class="kpis compacto"></div>
+
       <div class="resumen">
         <span id="contador">Cargando licitaciones…</span>
         <span class="derecha">
@@ -110,44 +127,15 @@
           <button type="button" id="btnCsv" class="boton enlace">Descargar CSV</button>
         </span>
       </div>
-      <ol id="resultados" class="resultados"></ol>
+      <div id="resultados" class="tabla-lic"></div>
       <button type="button" id="btnVerMas" class="boton secundario ancho" hidden>Ver más</button>
-    </section>
-
-    <section id="favoritas" class="vista" hidden>
-      <p class="ayuda">Las licitaciones que marques con ☆ se guardan en este dispositivo.</p>
-      <ol id="listaFav" class="resultados"></ol>
-    </section>
-
-    <section id="alertas" class="vista" hidden>
-      <p class="ayuda">Guarda una búsqueda desde «Filtros» y aquí verás cuántas licitaciones nuevas hay desde la última vez que la abriste.</p>
-      <ul id="listaAlertas" class="alertas"></ul>
     </section>
   </main>
 
   <footer class="pie">
-    <p>Datos abiertos de la <a href="https://contrataciondelsectorpublico.gob.es" target="_blank" rel="noopener">Plataforma de Contratación del Sector Público</a> (incluye plataformas autonómicas agregadas). Actualizado: <span id="generado">—</span>.</p>
-    <p>Comprueba siempre los pliegos y plazos oficiales antes de presentar una oferta.</p>
+    <p>Datos abiertos de la <a href="https://contrataciondelsectorpublico.gob.es" target="_blank" rel="noopener">Plataforma de Contratación del Sector Público</a> (incluye plataformas autonómicas agregadas). Licitaciones actualizadas: <span id="generado">—</span>. Estadísticas: <span id="generadoRes">—</span>.</p>
+    <p>La baja es la diferencia entre el presupuesto base sin IVA y el importe adjudicado. Comprueba siempre los pliegos y plazos oficiales antes de presentar una oferta.</p>
   </footer>
-
-  <template id="tplItem">
-    <li class="item">
-      <div class="cabecera">
-        <span class="estado"></span>
-        <span class="tipo"></span>
-        <button class="fav" type="button" aria-label="Marcar como favorita">☆</button>
-      </div>
-      <a class="titulo" target="_blank" rel="noopener"></a>
-      <div class="organo"></div>
-      <dl class="datos">
-        <div><dt>Importe (sin IVA)</dt><dd class="importe"></dd></div>
-        <div><dt>Plazo</dt><dd class="plazo"></dd></div>
-        <div><dt>Lugar</dt><dd class="lugar"></dd></div>
-        <div><dt>CPV</dt><dd class="cpv"></dd></div>
-      </dl>
-      <div class="extra"></div>
-    </li>
-  </template>
 
   <script src="catalogos.js"></script>
   <script src="app.js"></script>

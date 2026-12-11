@@ -26,7 +26,7 @@ jobs:
       - name: Añadir los últimos datos
         run: |
           if git fetch --depth 1 origin datos; then
-            git show origin/datos:licitaciones.json > site/data/licitaciones.json
+            git archive FETCH_HEAD | tar -x -C site/data
             ls -la site/data
           else
             echo "Aún no hay datos en la rama 'datos'"
