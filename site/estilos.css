@@ -258,3 +258,10 @@ input:focus, select:focus { outline: 2px solid var(--azul); outline-offset: 1px;
 @media (forced-colors: active) {
   .b-barra, .col-barra { background: CanvasText; }
 }
+
+/* Páginas legales */
+.legal { max-width: 760px; margin: 0 auto; padding: 24px 16px; }
+.legal h1 { margin-top: 8px; }
+.legal h2 { font-size: 1.15rem; margin-top: 28px; }
+.legal li { margin: 6px 0; }
+.legal-fecha { color: var(--suave); font-size: .9rem; }
