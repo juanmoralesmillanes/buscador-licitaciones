@@ -8,13 +8,15 @@ Fuentes (datos abiertos, formato ATOM/CODICE):
     Andalucía, Galicia, Navarra, La Rioja...)
 
 Uso:
-  python3 scripts/actualizar.py --salida site/data --previo URL_O_RUTA --dias 21
+  python3 scripts/actualizar.py --salida site/data --previo URL_O_RUTA --dias 21 \
+      [--historico RUTA/historico.json --meses 24]
 """
 import argparse
 import gzip
 import io
 import json
 import os
+import ssl
 import sys
 import time
 import urllib.request
@@ -34,6 +36,12 @@ CBCX = "{urn:dgpe:names:draft:codice-place-ext:schema:xsd:CommonBasicComponents-
 TOMB = "{http://purl.org/atompub/tombstones/1.0}"
 
 UA = "buscador-licitaciones/1.0 (+https://github.com)"
+
+# El Python de macOS no lee SSL_CERT_FILE por su cuenta: si está definida (actualizar_mac.sh la define
+# con la raíz de la FNMT que usa la Plataforma), todas las descargas usan esos certificados.
+if os.environ.get("SSL_CERT_FILE"):
+    urllib.request.install_opener(urllib.request.build_opener(
+        urllib.request.HTTPSHandler(context=ssl.create_default_context(cafile=os.environ["SSL_CERT_FILE"]))))
 
 
 def descargar(url, intentos=4):
@@ -87,6 +95,7 @@ def parse_entry(entry, fuente):
     if lcp is not None:
         party = lcp.find(CAC + "Party")
         r["org"] = txt(party, f"{CAC}PartyName/{CBC}Name")
+        r["oid"] = txt(party, f"{CAC}PartyIdentification/{CBC}ID")
         r["cp"] = txt(party, f"{CAC}PostalAddress/{CBC}PostalZone")
         r["city"] = txt(party, f"{CAC}PostalAddress/{CBC}CityName")
         r["ot"] = txt(lcp, CBC + "ContractingPartyTypeCode")
@@ -144,22 +153,41 @@ def parse_entry(entry, fuente):
     if pubs:
         r["pub"] = min(pubs)
 
-    # Adjudicación
+    # Adjudicación: una entrada por resultado (lote) con empresa, NIF e importe
     ganadores = []
+    ad = []
     imp_adj = 0.0
     hay_adj = False
+    ofertas = 0
+    fadj = None
     for tr in cfs.findall(CAC + "TenderResult"):
         w = txt(tr, f"{CAC}WinningParty/{CAC}PartyName/{CBC}Name")
+        nif = txt(tr, f"{CAC}WinningParty/{CAC}PartyIdentification/{CBC}ID")
+        a = num(txt(tr, f"{CAC}AwardedTenderedProject/{CAC}LegalMonetaryTotal/{CBC}TaxExclusiveAmount"))
         if w and w not in ganadores:
             ganadores.append(w)
-        a = num(txt(tr, f"{CAC}AwardedTenderedProject/{CAC}LegalMonetaryTotal/{CBC}TaxExclusiveAmount"))
+        if w:
+            ad.append([w, (nif or "").upper().replace(" ", "").replace("-", ""), a])
         if a:
             imp_adj += a
             hay_adj = True
+        try:
+            ofertas = max(ofertas, int(float(txt(tr, CBC + "ReceivedTenderQuantity") or 0)))
+        except ValueError:
+            pass
+        f = txt(tr, CBC + "AwardDate")
+        if f and (fadj is None or f[:10] > fadj):
+            fadj = f[:10]
     if ganadores:
         r["adj"] = ganadores[:5]
+    if ad:
+        r["ad"] = ad[:30]
     if hay_adj:
         r["impAdj"] = round(imp_adj, 2)
+    if ofertas:
+        r["nof"] = ofertas
+    if fadj:
+        r["fadj"] = fadj
 
     if r.get("vest") == r.get("imp"):
         r.pop("vest", None)
@@ -257,6 +285,10 @@ def main():
     ap.add_argument("--salida", default="site/data")
     ap.add_argument("--previo", default=None, help="URL o ruta del licitaciones.json anterior")
     ap.add_argument("--dias", type=int, default=21, help="Días hacia atrás en una carga completa")
+    ap.add_argument("--historico", default=None,
+                    help="Ruta del histórico local (JSON). Si se indica, se generan también los resúmenes "
+                         "por organismo y empresa")
+    ap.add_argument("--meses", type=int, default=24, help="Meses que se guardan en el histórico")
     args = ap.parse_args()
 
     ahora = datetime.now(timezone.utc)
@@ -312,6 +344,14 @@ def main():
     with open(ruta, "w", encoding="utf-8") as f:
         json.dump(salida, f, ensure_ascii=False, separators=(",", ":"))
     print(f"Guardado {ruta}: {len(items)} licitaciones ({os.path.getsize(ruta) // 1024} KB)", file=sys.stderr)
+
+    if args.historico:
+        import agregados
+        hist = agregados.cargar(args.historico)
+        agregados.fusionar(hist, base.values())
+        agregados.podar(hist, args.meses, ahora)
+        agregados.guardar(hist, args.historico)
+        agregados.generar(hist, args.salida, ahora)
 
 
 if __name__ == "__main__":

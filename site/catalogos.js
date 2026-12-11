@@ -41,61 +41,8 @@ const PROCEDIMIENTOS = {
   "999": "Otros",
 };
 
-// Provincias por prefijo de código postal
-const PROVINCIAS = {
-  "01": ["Araba/Álava", "País Vasco"], "02": ["Albacete", "Castilla-La Mancha"],
-  "03": ["Alicante", "Comunitat Valenciana"], "04": ["Almería", "Andalucía"],
-  "05": ["Ávila", "Castilla y León"], "06": ["Badajoz", "Extremadura"],
-  "07": ["Illes Balears", "Illes Balears"], "08": ["Barcelona", "Cataluña"],
-  "09": ["Burgos", "Castilla y León"], "10": ["Cáceres", "Extremadura"],
-  "11": ["Cádiz", "Andalucía"], "12": ["Castellón", "Comunitat Valenciana"],
-  "13": ["Ciudad Real", "Castilla-La Mancha"], "14": ["Córdoba", "Andalucía"],
-  "15": ["A Coruña", "Galicia"], "16": ["Cuenca", "Castilla-La Mancha"],
-  "17": ["Girona", "Cataluña"], "18": ["Granada", "Andalucía"],
-  "19": ["Guadalajara", "Castilla-La Mancha"], "20": ["Gipuzkoa", "País Vasco"],
-  "21": ["Huelva", "Andalucía"], "22": ["Huesca", "Aragón"],
-  "23": ["Jaén", "Andalucía"], "24": ["León", "Castilla y León"],
-  "25": ["Lleida", "Cataluña"], "26": ["La Rioja", "La Rioja"],
-  "27": ["Lugo", "Galicia"], "28": ["Madrid", "Comunidad de Madrid"],
-  "29": ["Málaga", "Andalucía"], "30": ["Murcia", "Región de Murcia"],
-  "31": ["Navarra", "Navarra"], "32": ["Ourense", "Galicia"],
-  "33": ["Asturias", "Asturias"], "34": ["Palencia", "Castilla y León"],
-  "35": ["Las Palmas", "Canarias"], "36": ["Pontevedra", "Galicia"],
-  "37": ["Salamanca", "Castilla y León"], "38": ["Santa Cruz de Tenerife", "Canarias"],
-  "39": ["Cantabria", "Cantabria"], "40": ["Segovia", "Castilla y León"],
-  "41": ["Sevilla", "Andalucía"], "42": ["Soria", "Castilla y León"],
-  "43": ["Tarragona", "Cataluña"], "44": ["Teruel", "Aragón"],
-  "45": ["Toledo", "Castilla-La Mancha"], "46": ["Valencia", "Comunitat Valenciana"],
-  "47": ["Valladolid", "Castilla y León"], "48": ["Bizkaia", "País Vasco"],
-  "49": ["Zamora", "Castilla y León"], "50": ["Zaragoza", "Aragón"],
-  "51": ["Ceuta", "Ceuta"], "52": ["Melilla", "Melilla"],
-};
-
-// NUTS3 (2021) -> prefijo de provincia
-const NUTS3 = {
-  ES111: "15", ES112: "27", ES113: "32", ES114: "36", ES120: "33", ES130: "39",
-  ES211: "01", ES212: "20", ES213: "48", ES220: "31", ES230: "26",
-  ES241: "22", ES242: "44", ES243: "50", ES300: "28",
-  ES411: "05", ES412: "09", ES413: "24", ES414: "34", ES415: "37", ES416: "40",
-  ES417: "42", ES418: "47", ES419: "49",
-  ES421: "02", ES422: "13", ES423: "16", ES424: "19", ES425: "45",
-  ES431: "06", ES432: "10",
-  ES511: "08", ES512: "17", ES513: "25", ES514: "43",
-  ES521: "03", ES522: "12", ES523: "46",
-  ES531: "07", ES532: "07", ES533: "07",
-  ES611: "04", ES612: "11", ES613: "14", ES614: "18", ES615: "21", ES616: "23",
-  ES617: "29", ES618: "41", ES620: "30", ES630: "51", ES640: "52",
-  ES703: "38", ES704: "35", ES705: "35", ES706: "38", ES707: "38", ES708: "35", ES709: "38",
-};
-
-const NUTS2_CCAA = {
-  ES11: "Galicia", ES12: "Asturias", ES13: "Cantabria", ES21: "País Vasco",
-  ES22: "Navarra", ES23: "La Rioja", ES24: "Aragón", ES30: "Comunidad de Madrid",
-  ES41: "Castilla y León", ES42: "Castilla-La Mancha", ES43: "Extremadura",
-  ES51: "Cataluña", ES52: "Comunitat Valenciana", ES53: "Illes Balears",
-  ES61: "Andalucía", ES62: "Región de Murcia", ES63: "Ceuta", ES64: "Melilla",
-  ES70: "Canarias",
-};
+// Provincias, NUTS y sectores están en catalogos.json (los comparte el script de Python)
+let PROVINCIAS = {}, NUTS3 = {}, NUTS2_CCAA = {}, SECTORES = [];
 
 // Divisiones CPV (2 primeros dígitos)
 const CPV_DIVISIONES = {
