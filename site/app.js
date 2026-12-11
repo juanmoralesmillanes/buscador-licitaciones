@@ -522,7 +522,8 @@ async function vistaInicio() {
   const ultimas = ordenar(TODAS.filter((r) => ["PUB", "PRE"].includes(r.st)), "reciente").slice(0, 10);
   const ultAdj = res && res.ultAdj && res.ultAdj.length ? res.ultAdj.slice(0, 10) : null;
 
-  return `
+  const sinDatos = TODAS.length ? "" : '<p class="aviso-datos">Estamos cargando los datos: aparecerán en cuanto se complete la primera actualización.</p>';
+  return `${sinDatos}
   <section class="portada">
     <h1>Todas las licitaciones públicas de España, en un solo sitio</h1>
     <p>Busca oportunidades, analiza quién contrata y quién gana, y guarda alertas. Datos abiertos actualizados varias veces al día.</p>
