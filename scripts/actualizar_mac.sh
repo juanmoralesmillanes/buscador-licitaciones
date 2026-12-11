@@ -11,6 +11,11 @@ mkdir -p "$DATOS/web"
 cd "$REPO"
 git pull -q --ff-only origin main || true
 
+# La Plataforma usa un certificado de la FNMT cuya raíz ("AC RAIZ FNMT-RCM SERVIDORES SEGUROS",
+# SHA-256 55:41:53:B1:…:7B:CB) no viene en los certificados de macOS: se añade a los del sistema.
+cat /etc/ssl/cert.pem scripts/ac_raiz_fnmt_servidores_seguros.pem > "$DATOS/certificados.pem"
+export SSL_CERT_FILE="$DATOS/certificados.pem"
+
 if [ ! -f "$DATOS/historico.json" ]; then
   echo "$(date '+%F %T') Carga inicial del histórico ($MESES meses)…"
   /usr/bin/python3 scripts/cargar_historico.py --historico "$DATOS/historico.json" --meses "$MESES"
@@ -22,6 +27,8 @@ PREVIO=""
 [ -z "$PREVIO" ] && [ -f "$DATOS/licitaciones.json" ] && PREVIO="$DATOS/licitaciones.json"
 /usr/bin/python3 scripts/actualizar.py --salida "$DATOS/web" ${PREVIO:+--previo "$PREVIO"} \
   --dias "${DIAS:-21}" --historico "$DATOS/historico.json" --meses "$MESES"
+
+unset SSL_CERT_FILE  # git usa los certificados del sistema
 
 # Rama "datos" con un único commit (no hace crecer el repositorio)
 TMP="$(mktemp -d)"

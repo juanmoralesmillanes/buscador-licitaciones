@@ -16,6 +16,7 @@ import gzip
 import io
 import json
 import os
+import ssl
 import sys
 import time
 import urllib.request
@@ -35,6 +36,12 @@ CBCX = "{urn:dgpe:names:draft:codice-place-ext:schema:xsd:CommonBasicComponents-
 TOMB = "{http://purl.org/atompub/tombstones/1.0}"
 
 UA = "buscador-licitaciones/1.0 (+https://github.com)"
+
+# El Python de macOS no lee SSL_CERT_FILE por su cuenta: si está definida (actualizar_mac.sh la define
+# con la raíz de la FNMT que usa la Plataforma), todas las descargas usan esos certificados.
+if os.environ.get("SSL_CERT_FILE"):
+    urllib.request.install_opener(urllib.request.build_opener(
+        urllib.request.HTTPSHandler(context=ssl.create_default_context(cafile=os.environ["SSL_CERT_FILE"]))))
 
 
 def descargar(url, intentos=4):
