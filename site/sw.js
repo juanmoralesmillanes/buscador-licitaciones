@@ -1,5 +1,5 @@
 // Service worker: la app funciona sin conexión con los últimos datos descargados
-const CACHE = "licitaciones-v2";
+const CACHE = "licitaciones-v3";
 const BASE = ["./", "index.html", "estilos.css", "app.js", "catalogos.js", "catalogos.json", "icono.svg", "icono-192.png", "icono-512.png", "manifest.webmanifest"];
 
 self.addEventListener("install", (e) => {

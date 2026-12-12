@@ -510,7 +510,10 @@ async function vistaInicio() {
   const hoy = hoyISO();
   const abiertas = TODAS.filter((r) => abierta(r, hoy));
   const hoyPub = TODAS.filter((r) => r._pub === hoy);
-  const ref = hoyPub.length ? hoyPub : TODAS.filter((r) => r._pub === (TODAS.map((x) => x._pub).sort().pop() || ""));
+  // Si hoy no hay publicaciones (fin de semana), se usa el último día con publicaciones.
+  // La fecha se calcula una sola vez: dentro del filtro bloqueaba la página varios minutos.
+  const ultimoDia = hoyPub.length ? hoy : TODAS.reduce((m, x) => (x._pub && x._pub <= hoy && x._pub > m ? x._pub : m), "");
+  const ref = hoyPub.length ? hoyPub : TODAS.filter((r) => r._pub === ultimoDia);
   const refFecha = hoyPub.length ? "hoy" : ref.length ? "el " + fecha(ref[0]._pub) : "";
   const porProc = [...contarPor(ref, (r) => PROCEDIMIENTOS[r.proc] || "Otros")].sort((a, b) => b[1].n - a[1].n).slice(0, 3);
   const semana = TODAS.filter((r) => r._pub >= haceDias(7)).length;
