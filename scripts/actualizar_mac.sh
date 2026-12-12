@@ -39,4 +39,22 @@ git add -A
 git -c user.name="buscador-licitaciones" -c user.email="noreply@localhost" commit -qm "Datos $(date '+%Y-%m-%d %H:%M')"
 git push -q -f "$(git -C "$REPO" remote get-url origin)" datos:datos
 cd / && rm -rf "$TMP"
+
+# Publicar la web. Un push a "datos" no lanza la Action, porque esa rama no contiene el workflow:
+# se lanza a mano (necesita que el token tenga permiso Actions) o, si no, con un commit vacío en main.
+TOKEN="$(printf 'protocol=https\nhost=github.com\n\n' | GIT_TERMINAL_PROMPT=0 git credential fill 2>/dev/null | sed -n 's/^password=//p')"
+REPO_GH="$(git -C "$REPO" remote get-url origin | sed -E 's#https://github.com/##; s#\.git$##')"
+CODIGO="$(curl -s -o /dev/null -w '%{http_code}' -X POST -H "Authorization: Bearer $TOKEN" \
+  -H "Accept: application/vnd.github+json" \
+  "https://api.github.com/repos/$REPO_GH/actions/workflows/actualizar.yml/dispatches" -d '{"ref":"main"}' || true)"
+if [ "$CODIGO" = "204" ]; then
+  echo "Publicación lanzada"
+else
+  # Commit vacío encima de origin/main, sin tocar la copia local
+  cd "$REPO"
+  git fetch -q origin main
+  C="$(git -c user.name="buscador-licitaciones" -c user.email="noreply@localhost" \
+    commit-tree 'FETCH_HEAD^{tree}' -p FETCH_HEAD -m "Publicar datos $(date '+%Y-%m-%d %H:%M')")"
+  git push -q origin "$C:refs/heads/main" && echo "Publicación lanzada (commit en main)" || echo "AVISO: no se pudo lanzar la publicación"
+fi
 echo "$(date '+%F %T') OK"
